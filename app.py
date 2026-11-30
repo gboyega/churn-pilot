@@ -37,10 +37,15 @@ def load_csv(name):
     return pd.read_csv(c.OUT / name)
 
 
+TEMPLATE_CSV = (c.ROOT / "templates" / "customer_template.csv").read_bytes()
+SAMPLE_CSV = None  # set below once the model is loaded
+
 bundle = load_bundle()
 if bundle is None:
     st.error("The model has not been trained yet. Open a terminal in this folder and run:  python train_evaluate.py")
     st.stop()
+
+SAMPLE_CSV = load_demo()[REQUIRED].head(50).to_csv(index=False).encode()
 
 # ---------- Sidebar ----------
 st.sidebar.header("Settings")
@@ -49,6 +54,10 @@ raw, uploaded_ok = None, True
 if source.startswith("Demo"):
     raw = load_demo()
 else:
+    st.sidebar.download_button("Download blank template (CSV)", TEMPLATE_CSV, "customer_template.csv", "text/csv",
+                               help="Three invented example rows. Replace them with your customers. Keep the column names exactly.")
+    st.sidebar.download_button("Download sample file (50 demo customers)", SAMPLE_CSV, "customer_sample.csv", "text/csv",
+                               help="Real rows from the public demo dataset, ready to upload to try the tool.")
     up = st.sidebar.file_uploader("Customer file (CSV)", type="csv")
     if up is None:
         uploaded_ok = False
@@ -214,3 +223,6 @@ with tab5:
              "Customer data must be handled in line with the Nigeria Data Protection Act 2023.")
     st.subheader("Using your own file")
     st.write("Upload a CSV with these columns: " + ", ".join(f"`{x}`" for x in REQUIRED) + ".")
+    st.write("Choose **Upload my own file** in the sidebar to download a blank template or a 50-customer sample.")
+    st.write("Accepted values: `country` = France, Germany or Spain (the demo model only knows these); `gender` = Male or Female; "
+             "`credit_card` and `active_member` = 1 (yes) or 0 (no). A `churn` column is not needed.")

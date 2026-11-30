@@ -1,0 +1,4 @@
+customer_id,credit_score,country,gender,age,tenure,balance,products_number,credit_card,active_member,estimated_salary
+100001,650,France,Female,42,3,0.0,1,1,1,54000.0
+100002,580,Germany,Male,51,5,112500.5,3,0,0,78000.0
+100003,720,Spain,Female,34,8,45200.0,2,1,1,91000.0
