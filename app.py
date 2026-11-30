@@ -271,10 +271,23 @@ with tab6:
         else:
             try:
                 r = requests.post(url, json={"secret": secret, "role": role, "overall": overall, "ease": ease, "clarity": clarity,
-                                             "would_use": would_use, "worked": worked, "improve": improve, "contact": contact}, timeout=15)
-                if r.ok and r.json().get("ok"):
+                                             "would_use": would_use, "worked": worked, "improve": improve, "contact": contact},
+                                  timeout=20, allow_redirects=True)
+                try:
+                    reply = r.json()
+                except ValueError:
+                    reply = None
+                if reply and reply.get("ok"):
                     st.success("Thank you. Your feedback was recorded.")
+                elif reply and reply.get("error") == "unauthorised":
+                    st.error("Not saved: FEEDBACK_SECRET in Streamlit does not match SECRET in the Apps Script.")
+                elif reply is None and ("accounts.google.com" in r.text or "Sign in" in r.text):
+                    st.error("Not saved: the Apps Script is not shared with 'Anyone'. Redeploy it with access set to Anyone.")
+                elif reply is None:
+                    st.error(f"Not saved: unexpected reply from Google (HTTP {r.status_code}). Check that FEEDBACK_URL ends in /exec.")
                 else:
-                    st.error("The feedback could not be saved. Please try again later.")
-            except Exception:
-                st.error("The feedback could not be sent. Please check your connection and try again.")
+                    st.error(f"Not saved: the script returned an error: {reply.get('error')}")
+            except requests.exceptions.MissingSchema:
+                st.error("Not saved: FEEDBACK_URL is not a valid web address.")
+            except Exception as e:
+                st.error(f"The feedback could not be sent ({type(e).__name__}). Check your connection and the FEEDBACK_URL secret.")
