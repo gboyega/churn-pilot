@@ -7,6 +7,7 @@ import datetime as dt
 
 import altair as alt
 import joblib
+import requests
 import pandas as pd
 import streamlit as st
 
@@ -96,7 +97,7 @@ flagged = ranked[ranked["flagged_for_review"]].copy()
 if "decisions" not in st.session_state:
     st.session_state.decisions = {}
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs(["1. Who to review", "2. Decide", "3. How well it works", "4. Fairness check", "5. Read me"])
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["1. Who to review", "2. Decide", "3. How well it works", "4. Fairness check", "5. Read me", "6. Feedback"])
 
 # ---------- Tab 1 ----------
 with tab1:
@@ -235,3 +236,45 @@ with tab5:
     st.write("Accepted values: `country` = any country name. France, Germany and Spain are the ones the demo model learned from. "
              "Other countries, such as Nigeria, are accepted and scored, but the score ignores country for them and a warning is shown. `gender` = Male or Female; "
              "`credit_card` and `active_member` = 1 (yes) or 0 (no). A `churn` column is not needed.")
+
+# ---------- Tab 6 ----------
+def feedback_url():
+    try:
+        return st.secrets.get("FEEDBACK_URL"), st.secrets.get("FEEDBACK_SECRET", "")
+    except Exception:
+        return None, ""
+
+with tab6:
+    st.subheader("Tell us what you think")
+    st.write("Your answers help improve the tool. Do not type customer names, IDs or other personal data in the boxes.")
+    with st.form("feedback", clear_on_submit=True):
+        role = st.selectbox("Your role", ["Retention / marketing", "Branch or relationship staff", "Risk or compliance",
+                                          "Data or IT", "Management", "Student or academic reviewer", "Other"])
+        c1, c2, c3 = st.columns(3)
+        overall = c1.slider("Overall, how useful is it?", 1, 5, 4, help="1 = not useful, 5 = very useful")
+        ease = c2.slider("How easy was it to use?", 1, 5, 4)
+        clarity = c3.slider("How clear were the reasons?", 1, 5, 4)
+        would_use = st.radio("Would you use something like this in your work?", ["Yes", "Maybe, with changes", "No"], horizontal=True)
+        worked = st.text_area("What worked well?", max_chars=1000)
+        improve = st.text_area("What should change or be added?", max_chars=1000)
+        contact = st.text_input("Email (optional, only if you want a reply)", max_chars=200)
+        website = st.text_input("Leave this empty", key="hp", label_visibility="collapsed")  # spam trap
+        sent = st.form_submit_button("Send feedback", type="primary")
+    if sent:
+        url, secret = feedback_url()
+        if website:
+            st.stop()
+        if not (worked.strip() or improve.strip()):
+            st.error("Please add a comment in at least one box.")
+        elif not url:
+            st.error("Feedback collection is not switched on for this copy of the app.")
+        else:
+            try:
+                r = requests.post(url, json={"secret": secret, "role": role, "overall": overall, "ease": ease, "clarity": clarity,
+                                             "would_use": would_use, "worked": worked, "improve": improve, "contact": contact}, timeout=15)
+                if r.ok and r.json().get("ok"):
+                    st.success("Thank you. Your feedback was recorded.")
+                else:
+                    st.error("The feedback could not be saved. Please try again later.")
+            except Exception:
+                st.error("The feedback could not be sent. Please check your connection and try again.")
