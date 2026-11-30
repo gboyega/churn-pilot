@@ -83,6 +83,14 @@ if not uploaded_ok:
     st.info("Upload a customer file in the sidebar, or switch to the demo data.")
     st.stop()
 
+known = set(load_demo()["country"].unique())
+unknown = sorted(set(raw["country"].dropna().astype(str).unique()) - known)
+if unknown:
+    n_unk = int(raw["country"].astype(str).isin(unknown).sum())
+    st.warning(f"**Country not in the training data:** {', '.join(unknown)} ({n_unk:,} customers). "
+               f"The model only learned from {', '.join(sorted(known))}, so for these customers the score ignores country. "
+               "Other factors still count. Retrain on your own data before relying on these scores.")
+
 ranked = sb.score(raw, bundle, capacity_pct / 100, control_pct / 100)
 flagged = ranked[ranked["flagged_for_review"]].copy()
 if "decisions" not in st.session_state:
@@ -224,5 +232,6 @@ with tab5:
     st.subheader("Using your own file")
     st.write("Upload a CSV with these columns: " + ", ".join(f"`{x}`" for x in REQUIRED) + ".")
     st.write("Choose **Upload my own file** in the sidebar to download a blank template or a 50-customer sample.")
-    st.write("Accepted values: `country` = France, Germany or Spain (the demo model only knows these); `gender` = Male or Female; "
+    st.write("Accepted values: `country` = any country name. France, Germany and Spain are the ones the demo model learned from. "
+             "Other countries, such as Nigeria, are accepted and scored, but the score ignores country for them and a warning is shown. `gender` = Male or Female; "
              "`credit_card` and `active_member` = 1 (yes) or 0 (no). A `churn` column is not needed.")
