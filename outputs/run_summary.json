@@ -1,0 +1,16 @@
+{
+  "rows": 10000,
+  "train": 8000,
+  "test": 2000,
+  "churn_rate_all": 0.2037,
+  "churn_rate_test": 0.2035,
+  "chosen_model": "Logistic regression",
+  "pr_auc_gain_boosting_over_lr": 0.024194617509614602,
+  "capacity_fraction": 0.1,
+  "flagged_in_test": 200,
+  "value_cutoffs": [
+    107026.02333333333,
+    131979.94666666666
+  ],
+  "seed": 42
+}
